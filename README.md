@@ -34,17 +34,15 @@ Built natively in **Kotlin, Jetpack Compose, Material 3 & Room**, **AllinOneBaby
 
 ## Complete Feature Overview
 
-### 1. Daily Care, Nursing, Bottles & Smart Alarm
-- **1-Tap Quick Log** right from the Home dashboard (Temperature, Medicine, Feeding, Diaper) with exact timestamps.
-- **Live Left/Right Breastfeeding Timer** with automatic last-side indicator.
-- **Bottle, Solid-Food & Allergy Journal**, **Sleep Timer**, and **Diaper Tracker**.
-- **Age-Aware Feeding Guide** (recommended rhythm, volume per feed & daily total) + **Offline Feeding Alarm** (`AlarmManager`).
+### 1. Daily Care, Visual Diary Analytics, Nursing & Smart Alarm
+- **1-Tap Quick Log** right from the Home dashboard (Temperature, Medicine, Feeding, and quick **Diaper Picker: Wet / Dirty / Both + Notes**) with exact timestamps.
+- **Visual 7/14/30-Day Feeding, Sleep & Diaper Analytics:** Interactive trend bar charts, daily averages cockpit with % trend shift detection, Left/Right nursing balance, 24-hour day timeline, smart offline insights & grouped daily journal.
+- **Live Left/Right Breastfeeding Timer** with automatic last-side indicator, Bottle, Solid-Food & Allergy Journal, Sleep Timer, Age-Aware Feeding Guide & **Offline Feeding Alarm** (`AlarmManager`).
 
-### 2. Health, Fever & Meds Protocol, U-Heft & Doctor PDF
-- **Timestamped Fever & Medication Log** (active ingredient, dosage, unit & next-dose interval countdown).
-- **Interactive Fever & Growth Charts** (weight, height, head circumference).
+### 2. Health, Baby Profile Photo, U-Heft & Doctor PDF
+- **Private Baby Profile Photo:** EXIF-aware square-cropped offline child avatar shown on Home, Profile & right inside the **1-Tap Pediatrician PDF Report** (`PdfDocument`).
+- **Timestamped Fever & Medication Log** (active ingredient, dosage, unit & next-dose interval countdown) & interactive Fever & Growth Charts.
 - **German Gelbes U-Heft (U1–U9 + U7a) & STIKO Vaccination Schedule** — auto-calculated from your baby's birth date.
-- **1-Tap Pediatrician PDF Report** (`PdfDocument`) — clean printable summary for doctor visits.
 
 ### 3. HQ Stereo Lullabies & Soothing Sleep Sound Mixer
 - **5 Polyphonic Stereo Lullabies** (piano, concert harp, celesta): *Brahms' Lullaby, Mondschein, Schlaf Kindlein schlaf, Weißt du wieviel Sternlein stehen, Twinkle Twinkle Little Star*.
@@ -85,7 +83,7 @@ Full Privacy Policy: [officialmelock.github.io/privacy.html](https://officialmel
 ## Installation
 
 1. Open the **[Latest GitHub Release](https://github.com/OfficialMelock/AllinOneBaby/releases/latest)**.
-2. Download **`AllinOneBaby_1.0.0_Android.apk`** (and verify integrity with `SHA256SUMS.txt`).
+2. Download **`AllinOneBaby_1.1.0_Android.apk`** (and verify integrity with `SHA256SUMS.txt`).
 3. Install on Android 8.0+ (API 26+).
 
 ---

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BabyChangingStation
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -37,13 +39,24 @@ import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.TipsAndUpdates
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +74,7 @@ import io.github.officialmelock.lumanest.core.LocalAppLanguage
 import io.github.officialmelock.lumanest.core.tr
 import io.github.officialmelock.lumanest.data.knowledge.TipsCatalog
 import io.github.officialmelock.lumanest.ui.LumaNestUiState
+import io.github.officialmelock.lumanest.ui.components.ChildAvatar
 import io.github.officialmelock.lumanest.ui.components.IconCircle
 import io.github.officialmelock.lumanest.ui.components.KofiSupportStrip
 import io.github.officialmelock.lumanest.ui.components.LuxuryCard
@@ -195,13 +209,12 @@ fun HomeScreen(
             }
         }
 
-        // 2. Hero Baby Card (Ultra-Clean Pastel Luxury Gradient — Tappable to Edit Profile!)
+        // 2. Hero Baby Card (Ultra-Clean Pastel Luxury Gradient — Only the Edit button opens Profile Editor!)
         item {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .clickable(onClick = onEditActiveChild),
+                    .clip(RoundedCornerShape(28.dp)),
                 shape = RoundedCornerShape(28.dp),
                 border = BorderStroke(1.dp, accentColor.copy(alpha = 0.28f)),
                 shadowElevation = if (palette.isDark) 0.dp else 2.dp
@@ -224,19 +237,13 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(accentColor),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = child.name.take(1).uppercase(),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = Color.White
-                                )
-                            }
+                            ChildAvatar(
+                                name = child.name,
+                                photoPath = child.photoPath,
+                                accentColor = accentColor,
+                                size = 60.dp,
+                                initialStyle = MaterialTheme.typography.headlineMedium
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = child.name,
@@ -250,25 +257,30 @@ fun HomeScreen(
                                 )
                             }
                             Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(onClick = onEditActiveChild),
                                 shape = RoundedCornerShape(50),
-                                color = palette.card.copy(alpha = 0.9f),
-                                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
+                                color = palette.card.copy(alpha = 0.94f),
+                                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Edit,
-                                        contentDescription = null,
+                                        contentDescription = tr("Profil bearbeiten", "Edit profile"),
                                         tint = accentColor,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                     Text(
                                         text = tr("Daten", "Edit"),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = accentColor
+                                        color = accentColor,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -287,7 +299,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MiniStatusPill(
-                                label = tr("Letzte Mahlzeit", "Last feed"),
+                                label = tr("Mahlzeit", "Last feed"),
                                 value = latestFeed?.let { DateTimeUtils.formatRelativeAgo(it.timestampMillis, lang) }
                                     ?: tr("Noch keine", "None yet"),
                                 modifier = Modifier.weight(1f)
@@ -681,4 +693,153 @@ private fun QuickActionTile(
             )
         }
     }
+}
+
+/**
+ * Interactive Diaper Quick-Picker Dialog for the Home Screen.
+ * Explicitly asks whether the diaper was Wet (Pipi), Dirty (Stuhlgang), or Both before saving!
+ */
+@Composable
+fun QuickDiaperDialog(
+    onDismiss: () -> Unit,
+    onSave: (kind: String, notes: String) -> Unit
+) {
+    val palette = LocalPastelPalette.current
+    var selectedKind by remember { mutableStateOf<String?>(null) }
+    var notes by remember { mutableStateOf("") }
+
+    data class DiaperChoice(
+        val kind: String,
+        val title: String,
+        val subtitle: String,
+        val icon: ImageVector,
+        val accent: Color,
+        val softBg: Color
+    )
+
+    val choices = listOf(
+        DiaperChoice(
+            kind = "DIAPER_WET",
+            title = tr("Pipi", "Wet"),
+            subtitle = tr("Nasse Windel (Flüssigkeits-Check)", "Wet diaper (hydration check)"),
+            icon = Icons.Outlined.WaterDrop,
+            accent = palette.sageDeep,
+            softBg = palette.sageSoft
+        ),
+        DiaperChoice(
+            kind = "DIAPER_DIRTY",
+            title = tr("Stuhlgang", "Dirty"),
+            subtitle = tr("Nur Stuhlgang in der Windel", "Stool only"),
+            icon = Icons.Outlined.Spa,
+            accent = palette.oatDeep,
+            softBg = palette.oatSoft
+        ),
+        DiaperChoice(
+            kind = "DIAPER_BOTH",
+            title = tr("Beides (Pipi & Stuhl)", "Both (Wet & Dirty)"),
+            subtitle = tr("Nasse Windel und Stuhlgang", "Both wet and dirty"),
+            icon = Icons.Outlined.DoneAll,
+            accent = palette.peachDeep,
+            softBg = palette.peachSoft
+        )
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.card,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Column {
+                Text(
+                    text = tr("Windelwechsel erfassen", "Log Diaper Change"),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = palette.inkPrimary
+                )
+                Text(
+                    text = tr(
+                        "Bitte wähle aus, was in der Windel war (${DateTimeUtils.formatTime(System.currentTimeMillis())} Uhr):",
+                        "Select what was in the diaper (${DateTimeUtils.formatTime(System.currentTimeMillis())}):"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.inkSecondary
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                choices.forEach { choice ->
+                    val isSelected = selectedKind == choice.kind
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { selectedKind = choice.kind },
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (isSelected) choice.softBg else palette.linen,
+                        border = BorderStroke(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) choice.accent else palette.hairline
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            IconCircle(
+                                icon = choice.icon,
+                                tint = choice.accent,
+                                background = if (isSelected) palette.card else choice.softBg,
+                                size = 40.dp,
+                                iconSize = 20.dp
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = choice.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (isSelected) choice.accent else palette.inkPrimary
+                                )
+                                Text(
+                                    text = choice.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.inkSecondary
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = choice.accent,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(tr("Notiz (optional, z. B. Farbe / Konsistenz)", "Note (optional, e.g. color / texture)")) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = selectedKind != null,
+                onClick = { selectedKind?.let { onSave(it, notes) } },
+                colors = ButtonDefaults.buttonColors(containerColor = palette.sage)
+            ) {
+                Text(tr("Speichern", "Save"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tr("Abbrechen", "Cancel"))
+            }
+        }
+    )
 }

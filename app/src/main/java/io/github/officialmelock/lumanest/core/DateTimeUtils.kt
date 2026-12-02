@@ -64,7 +64,7 @@ object DateTimeUtils {
                 val h = diffMin / 60
                 val m = diffMin % 60
                 if (m == 0L) lang.pick("vor ${h} Std.", "${h}h ago")
-                else lang.pick("vor ${h} Std. ${m} Min.", "${h}h ${m}m ago")
+                else lang.pick("vor ${h}h ${m}m", "${h}h ${m}m ago")
             }
             else -> {
                 val d = diffMin / 1440

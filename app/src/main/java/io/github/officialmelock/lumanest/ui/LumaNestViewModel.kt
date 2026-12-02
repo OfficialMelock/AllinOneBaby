@@ -7,6 +7,7 @@ package io.github.officialmelock.lumanest.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.officialmelock.lumanest.BuildConfig
 import io.github.officialmelock.lumanest.LumaNestApplication
 import io.github.officialmelock.lumanest.audio.AudioPlaybackController
 import io.github.officialmelock.lumanest.audio.SoundPlaybackState
@@ -119,14 +120,16 @@ class LumaNestViewModel(application: Application) : AndroidViewModel(application
                 }
             }
         }
-        // Evaluate once whether gentle, non-annoying Ko-fi appreciation sheet is due
-        viewModelScope.launch {
-            delay(2500L)
-            prefsRepo.prefsFlow.collect { p ->
-                if (p.shouldShowGentleSupportPrompt()) {
-                    _showGentleKofiPrompt.value = true
+        // Evaluate once whether gentle, non-annoying Ko-fi appreciation sheet is due (GitHub flavor only)
+        if (BuildConfig.ENABLE_EXTERNAL_DONATIONS) {
+            viewModelScope.launch {
+                delay(2500L)
+                prefsRepo.prefsFlow.collect { p ->
+                    if (p.shouldShowGentleSupportPrompt()) {
+                        _showGentleKofiPrompt.value = true
+                    }
+                    return@collect
                 }
-                return@collect
             }
         }
     }
@@ -512,14 +515,15 @@ class LumaNestViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun logQuickDiaper(kind: String, detail: String = "") = viewModelScope.launch {
+    fun logQuickDiaper(kind: String, detail: String = "", notes: String = "") = viewModelScope.launch {
         val childId = uiState.value.activeChild?.id ?: return@launch
         db.careLogDao().insert(
             CareLogEntity(
                 childId = childId,
                 startTimeMillis = System.currentTimeMillis(),
                 kind = kind,
-                detail = detail
+                detail = detail,
+                notes = notes.trim()
             )
         )
     }

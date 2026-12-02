@@ -32,11 +32,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Language
@@ -83,6 +85,7 @@ import io.github.officialmelock.lumanest.BuildConfig
 import io.github.officialmelock.lumanest.core.AppLanguage
 import io.github.officialmelock.lumanest.core.BackupManager
 import io.github.officialmelock.lumanest.core.BrandIdentity
+import io.github.officialmelock.lumanest.core.ChildPhotoStore
 import io.github.officialmelock.lumanest.core.DateTimeUtils
 import io.github.officialmelock.lumanest.core.LocalAppLanguage
 import io.github.officialmelock.lumanest.core.tr
@@ -91,6 +94,7 @@ import io.github.officialmelock.lumanest.data.knowledge.TipsCatalog
 import io.github.officialmelock.lumanest.data.local.ChildEntity
 import io.github.officialmelock.lumanest.data.local.LumaNestDatabase
 import io.github.officialmelock.lumanest.ui.LumaNestUiState
+import io.github.officialmelock.lumanest.ui.components.ChildAvatar
 import io.github.officialmelock.lumanest.ui.components.IconCircle
 import io.github.officialmelock.lumanest.ui.components.KofiSupportStrip
 import io.github.officialmelock.lumanest.ui.components.LuxuryCard
@@ -418,12 +422,13 @@ private fun ProfileAndSettingsView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.size(46.dp).clip(CircleShape).background(accent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(child.name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    }
+                    ChildAvatar(
+                        name = child.name,
+                        photoPath = child.photoPath,
+                        accentColor = accent,
+                        size = 48.dp,
+                        initialStyle = MaterialTheme.typography.titleLarge
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(child.name, style = MaterialTheme.typography.titleMedium, color = palette.inkPrimary)
                         Text(
@@ -651,6 +656,8 @@ fun EditChildProfileDialog(
 ) {
     val palette = LocalPastelPalette.current
     val lang = LocalAppLanguage.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(initial.name) }
     var birthEpochDay by remember { mutableLongStateOf(initial.birthDateEpochDay) }
     var gender by remember { mutableStateOf(initial.gender) }
@@ -662,7 +669,39 @@ fun EditChildProfileDialog(
     var pedName by remember { mutableStateOf(initial.pediatricianName) }
     var pedPhone by remember { mutableStateOf(initial.pediatricianPhone) }
     var accent by remember { mutableStateOf(initial.accentStyle) }
+    var photoPath by remember { mutableStateOf(initial.photoPath) }
+    var newlyImportedPhotos by remember { mutableStateOf<List<String>>(emptyList()) }
+    var isImportingPhoto by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    val (previewAccent, _) = palette.accentPair(accent)
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            isImportingPhoto = true
+            scope.launch {
+                val res = ChildPhotoStore.importProfilePhoto(context, uri)
+                isImportingPhoto = false
+                res.onSuccess { savedPath ->
+                    photoPath = savedPath
+                    newlyImportedPhotos = newlyImportedPhotos + savedPath
+                }.onFailure {
+                    Toast.makeText(
+                        context,
+                        if (lang == AppLanguage.DE) "Foto konnte nicht geladen werden" else "Could not load selected photo",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
+    fun cleanupOnCancel() {
+        newlyImportedPhotos.forEach { ChildPhotoStore.deleteIfOwned(context, it) }
+        onDismiss()
+    }
 
     if (showDatePicker) {
         val initialMs = LocalDate.ofEpochDay(birthEpochDay)
@@ -689,7 +728,7 @@ fun EditChildProfileDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { cleanupOnCancel() },
         containerColor = palette.card,
         shape = RoundedCornerShape(28.dp),
         title = {
@@ -703,6 +742,81 @@ fun EditChildProfileDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                // Baby Profile Photo Picker (shown on Home, Profile & Pediatrician PDF!)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = palette.linen,
+                    border = BorderStroke(1.dp, palette.hairline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { photoPickerLauncher.launch("image/*") }
+                        ) {
+                            ChildAvatar(
+                                name = name.ifBlank { initial.name },
+                                photoPath = photoPath,
+                                accentColor = previewAccent,
+                                size = 68.dp,
+                                initialStyle = MaterialTheme.typography.headlineMedium
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = tr("Profilbild (auch im Arzt-PDF)", "Profile Photo (also in Doctor PDF)"),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = palette.inkPrimary
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedButton(
+                                    onClick = { photoPickerLauncher.launch("image/*") },
+                                    enabled = !isImportingPhoto,
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(Icons.Outlined.AddAPhoto, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = when {
+                                            isImportingPhoto -> tr("Lädt…", "Loading…")
+                                            photoPath.isBlank() -> tr("Foto laden", "Pick photo")
+                                            else -> tr("Ändern", "Change")
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                if (photoPath.isNotBlank()) {
+                                    IconButton(
+                                        onClick = { photoPath = "" },
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = tr("Profilbild entfernen", "Remove photo"),
+                                            tint = palette.coralAlert,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -846,6 +960,14 @@ fun EditChildProfileDialog(
             val defaultBabyName = tr("Mein Baby", "My Baby")
             Button(
                 onClick = {
+                    // Clean up replaced or unused newly imported avatars
+                    if (initial.photoPath.isNotBlank() && initial.photoPath != photoPath) {
+                        ChildPhotoStore.deleteIfOwned(context, initial.photoPath)
+                    }
+                    newlyImportedPhotos
+                        .filter { it != photoPath }
+                        .forEach { ChildPhotoStore.deleteIfOwned(context, it) }
+
                     onSave(
                         initial.copy(
                             name = name.trim().ifBlank { defaultBabyName },
@@ -858,7 +980,8 @@ fun EditChildProfileDialog(
                             allergies = allergies.trim(),
                             pediatricianName = pedName.trim(),
                             pediatricianPhone = pedPhone.trim(),
-                            accentStyle = accent
+                            accentStyle = accent,
+                            photoPath = photoPath
                         )
                     )
                 },
@@ -866,7 +989,7 @@ fun EditChildProfileDialog(
             ) { Text(tr("Speichern", "Save")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) }
+            TextButton(onClick = { cleanupOnCancel() }) { Text(tr("Abbrechen", "Cancel")) }
         }
     )
 }

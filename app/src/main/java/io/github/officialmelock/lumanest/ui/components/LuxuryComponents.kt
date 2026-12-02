@@ -4,8 +4,7 @@
  */
 package io.github.officialmelock.lumanest.ui.components
 
-import io.github.officialmelock.lumanest.BuildConfig
-
+import android.graphics.Bitmap
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -14,6 +13,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,8 +60,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,13 +73,73 @@ import androidx.compose.ui.unit.dp
 import io.github.officialmelock.lumanest.audio.SoundPlaybackState
 import io.github.officialmelock.lumanest.audio.StoryPlaybackUiState
 import io.github.officialmelock.lumanest.core.AppLanguage
+import io.github.officialmelock.lumanest.BuildConfig
 import io.github.officialmelock.lumanest.core.BrandIdentity
+import io.github.officialmelock.lumanest.core.ChildPhotoStore
 import io.github.officialmelock.lumanest.core.LocalAppLanguage
 import io.github.officialmelock.lumanest.core.SecurityUtils
 import io.github.officialmelock.lumanest.core.tr
 import io.github.officialmelock.lumanest.ui.theme.LocalPastelPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
+
+/**
+ * Circular child avatar that renders the locally stored profile photo when available,
+ * or falls back seamlessly to a warm pastel initial monogram.
+ */
+@Composable
+fun ChildAvatar(
+    name: String,
+    photoPath: String,
+    accentColor: Color,
+    size: Dp = 56.dp,
+    modifier: Modifier = Modifier,
+    ringWidth: Dp = 2.dp,
+    initialStyle: TextStyle = MaterialTheme.typography.headlineMedium
+) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = photoPath) {
+        value = if (photoPath.isBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                ChildPhotoStore.loadAvatarBitmap(photoPath, maxSide = 512)
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(accentColor)
+            .then(
+                if (bitmap != null && ringWidth > 0.dp) {
+                    Modifier.border(ringWidth, accentColor.copy(alpha = 0.75f), CircleShape)
+                } else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        val loaded = bitmap
+        if (loaded != null) {
+            Image(
+                bitmap = loaded.asImageBitmap(),
+                contentDescription = name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+        } else {
+            Text(
+                text = name.trim().take(1).uppercase().ifBlank { "B" },
+                style = initialStyle,
+                color = Color.White
+            )
+        }
+    }
+}
 
 @Composable
 fun LuxuryCard(

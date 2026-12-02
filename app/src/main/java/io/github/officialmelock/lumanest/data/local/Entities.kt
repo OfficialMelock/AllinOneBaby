@@ -26,6 +26,7 @@ data class ChildEntity(
     val pediatricianAddress: String = "",
     val notes: String = "",
     val accentStyle: String = "SAGE", // SAGE, PEACH, LAVENDER, OAT
+    val photoPath: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 )
 

@@ -53,6 +53,7 @@ object BackupManager {
                                 put("pediatricianAddress", c.pediatricianAddress)
                                 put("notes", c.notes)
                                 put("accentStyle", c.accentStyle)
+                                put("photoPath", c.photoPath)
                                 put("createdAtMillis", c.createdAtMillis)
                             })
                         }
@@ -193,6 +194,7 @@ object BackupManager {
                             pediatricianAddress = o.optString("pediatricianAddress", ""),
                             notes = o.optString("notes", ""),
                             accentStyle = o.optString("accentStyle", "SAGE"),
+                            photoPath = o.optString("photoPath", "").takeIf { it.isNotBlank() && java.io.File(it).exists() } ?: "",
                             createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis())
                         )
                     )

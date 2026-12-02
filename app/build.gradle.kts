@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.officialmelock.allinonebaby"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -37,11 +37,11 @@ android {
     productFlavors {
         create("github") {
             dimension = "distribution"
-            buildConfigField("Boolean", "ENABLE_EXTERNAL_DONATIONS", "true")
+            buildConfigField("boolean", "ENABLE_EXTERNAL_DONATIONS", "true")
         }
         create("play") {
             dimension = "distribution"
-            buildConfigField("Boolean", "ENABLE_EXTERNAL_DONATIONS", "false")
+            buildConfigField("boolean", "ENABLE_EXTERNAL_DONATIONS", "false")
         }
     }
 
@@ -117,9 +117,9 @@ dependencies {
 }
 
 // Automatically mirror freshly built APK into the project root for quick phone transfer
-tasks.matching { it.name == "assembleGithubDebug" || it.name == "assembleDebug" }.configureEach {
+tasks.matching { it.name == "assembleDebug" }.configureEach {
     doLast {
-        val src = layout.buildDirectory.file("outputs/apk/github/debug/app-github-debug.apk").get().asFile
+        val src = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
         if (src.exists()) {
             src.copyTo(rootProject.file("AllinOneBaby.apk"), overwrite = true)
             println("Copied ready-to-install APK -> ${rootProject.file("AllinOneBaby.apk").absolutePath}")
@@ -127,9 +127,9 @@ tasks.matching { it.name == "assembleGithubDebug" || it.name == "assembleDebug" 
     }
 }
 
-tasks.matching { it.name == "assembleGithubRelease" || it.name == "assembleRelease" }.configureEach {
+tasks.matching { it.name == "assembleRelease" }.configureEach {
     doLast {
-        val src = layout.buildDirectory.file("outputs/apk/github/release/app-github-release.apk").get().asFile
+        val src = layout.buildDirectory.file("outputs/apk/release/app-release.apk").get().asFile
         if (src.exists()) {
             src.copyTo(rootProject.file("AllinOneBaby-release.apk"), overwrite = true)
             println("Copied release APK -> ${rootProject.file("AllinOneBaby-release.apk").absolutePath}")

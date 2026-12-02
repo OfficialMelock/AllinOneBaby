@@ -6,6 +6,7 @@
 package io.github.officialmelock.lumanest
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -70,6 +71,7 @@ import io.github.officialmelock.lumanest.ui.screens.FullscreenNightlightOverlay
 import io.github.officialmelock.lumanest.ui.screens.HealthScreen
 import io.github.officialmelock.lumanest.ui.screens.HomeScreen
 import io.github.officialmelock.lumanest.ui.screens.OnboardingScreen
+import io.github.officialmelock.lumanest.ui.screens.QuickDiaperDialog
 import io.github.officialmelock.lumanest.ui.screens.TipsAndProfileScreen
 import io.github.officialmelock.lumanest.ui.screens.ToolsScreen
 import io.github.officialmelock.lumanest.ui.theme.LocalPastelPalette
@@ -133,6 +135,7 @@ fun LumaNestAppRoot(viewModel: LumaNestViewModel) {
             var showNightlight by remember { mutableStateOf(false) }
             var showQuickTemp by remember { mutableStateOf(false) }
             var showQuickMed by remember { mutableStateOf(false) }
+            var showQuickDiaper by remember { mutableStateOf(false) }
             var editingChildFromHome by remember { mutableStateOf<ChildEntity?>(null) }
 
             // Hide duplicate mini-bar when user is already viewing that player's full screen!
@@ -202,7 +205,7 @@ fun LumaNestAppRoot(viewModel: LumaNestViewModel) {
                                 onToggleLanguage = { viewModel.setLanguage(it) },
                                 onQuickTemperature = { showQuickTemp = true },
                                 onQuickMedication = { showQuickMed = true },
-                                onQuickDiaper = { viewModel.logQuickDiaper("DIAPER_WET") },
+                                onQuickDiaper = { showQuickDiaper = true },
                                 onOpenTab = { tab ->
                                     activeBabyTool = ActiveBabyTool.HUB
                                     currentTab = tab
@@ -304,6 +307,21 @@ fun LumaNestAppRoot(viewModel: LumaNestViewModel) {
                         }
                     )
                 }
+                if (showQuickDiaper) {
+                    QuickDiaperDialog(
+                        onDismiss = { showQuickDiaper = false },
+                        onSave = { kind, notes ->
+                            viewModel.logQuickDiaper(kind = kind, notes = notes)
+                            showQuickDiaper = false
+                            val label = when (kind) {
+                                "DIAPER_WET" -> if (state.prefs.language == io.github.officialmelock.lumanest.core.AppLanguage.DE) "Windel (Pipi) gespeichert" else "Wet diaper saved"
+                                "DIAPER_DIRTY" -> if (state.prefs.language == io.github.officialmelock.lumanest.core.AppLanguage.DE) "Windel (Stuhlgang) gespeichert" else "Dirty diaper saved"
+                                else -> if (state.prefs.language == io.github.officialmelock.lumanest.core.AppLanguage.DE) "Windel (Beides) gespeichert" else "Wet & dirty diaper saved"
+                            }
+                            Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
 
                 // Quick Child Profile Editor directly from Home Hero Card or "+ Kind" button
                 editingChildFromHome?.let { targetChild ->
@@ -317,7 +335,7 @@ fun LumaNestAppRoot(viewModel: LumaNestViewModel) {
                     )
                 }
 
-                // Gentle, never-annoying Ko-fi prompt (GitHub / direct APK flavor only; hidden in Google Play flavor)
+                // Gentle, never-annoying Ko-fi prompt (only in GitHub flavor, never in Google Play flavor)
                 if (BuildConfig.ENABLE_EXTERNAL_DONATIONS && showGentleKofi) {
                     GentleKofiSupportDialog(
                         onOpenKofi = {

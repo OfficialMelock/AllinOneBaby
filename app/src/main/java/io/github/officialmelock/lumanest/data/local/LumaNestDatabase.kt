@@ -26,7 +26,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PhotoAlbumEntity::class,
         BabyPhotoEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class LumaNestDatabase : RoomDatabase() {
@@ -84,6 +84,12 @@ abstract class LumaNestDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `children` ADD COLUMN `photoPath` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): LumaNestDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -91,7 +97,7 @@ abstract class LumaNestDatabase : RoomDatabase() {
                     LumaNestDatabase::class.java,
                     "lumanest_offline_vault.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

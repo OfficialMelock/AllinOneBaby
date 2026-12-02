@@ -31,12 +31,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.BabyChangingStation
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.LocalDrink
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Spa
@@ -80,11 +80,20 @@ import io.github.officialmelock.lumanest.data.knowledge.AgeFeedingGuideline
 import io.github.officialmelock.lumanest.data.knowledge.FeedingGuideCatalog
 import io.github.officialmelock.lumanest.data.local.CareLogEntity
 import io.github.officialmelock.lumanest.data.local.FeedingEntryEntity
+import io.github.officialmelock.lumanest.domain.DiaryChartMetric
+import io.github.officialmelock.lumanest.domain.FeedingAnalyticsEngine
 import io.github.officialmelock.lumanest.ui.LumaNestUiState
+import io.github.officialmelock.lumanest.ui.components.DiaryDayGroupCard
+import io.github.officialmelock.lumanest.ui.components.DiaryLogFilter
+import io.github.officialmelock.lumanest.ui.components.FeedingDiaryRangeHeader
 import io.github.officialmelock.lumanest.ui.components.IconCircle
+import io.github.officialmelock.lumanest.ui.components.InteractiveTrendBarChartCard
 import io.github.officialmelock.lumanest.ui.components.LuxuryCard
 import io.github.officialmelock.lumanest.ui.components.PastelBadge
+import io.github.officialmelock.lumanest.ui.components.PeriodAverageCockpitCard
 import io.github.officialmelock.lumanest.ui.components.SectionHeader
+import io.github.officialmelock.lumanest.ui.components.SelectedDay24hTimelineCard
+import io.github.officialmelock.lumanest.ui.components.SmartDiaryInsightsCard
 import io.github.officialmelock.lumanest.ui.theme.LocalPastelPalette
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -115,9 +124,51 @@ fun FeedingScreen(
     var showSolidsDialog by remember { mutableStateOf(false) }
     var showAllStagesDialog by remember { mutableStateOf(false) }
 
+    // Visual Diary & Analytics State
+    var selectedRangeDays by remember { mutableIntStateOf(7) }
+    var selectedMetric by remember { mutableStateOf(DiaryChartMetric.MILK_ML) }
+    var selectedDiaryDate by remember { mutableStateOf(LocalDate.now()) }
+    var diaryFilter by remember { mutableStateOf(DiaryLogFilter.ALL) }
+    var expandedDates by remember { mutableStateOf<Set<LocalDate>>(setOf(LocalDate.now(), LocalDate.now().minusDays(1))) }
+    var hasAutoPickedMetric by remember { mutableStateOf(false) }
+
     val ageDays = (LocalDate.now().toEpochDay() - child.birthDateEpochDay).coerceAtLeast(0L)
     val ageMonths = ageDays / 30.4375
     val ageGuideline = remember(ageMonths) { FeedingGuideCatalog.forAgeMonths(ageMonths) }
+
+    val analytics = remember(state.feedingEntries, state.careLogs, selectedRangeDays, ageGuideline.recommendedIntervalMinutes) {
+        FeedingAnalyticsEngine.compute(
+            feedings = state.feedingEntries,
+            careLogs = state.careLogs,
+            rangeDays = selectedRangeDays,
+            recommendedIntervalMinutes = ageGuideline.recommendedIntervalMinutes
+        )
+    }
+
+    // Smart initial metric: if baby has nursing logs but zero bottle ml yet, default chart to Nursing!
+    LaunchedEffect(analytics.avgMilkBottleMlPerDay, analytics.avgNursingMinutesPerDay, analytics.avgSleepMinutesPerDay) {
+        if (!hasAutoPickedMetric && analytics.activeDaysCount > 0) {
+            selectedMetric = when {
+                analytics.avgMilkBottleMlPerDay > 0.0 -> DiaryChartMetric.MILK_ML
+                analytics.avgNursingMinutesPerDay > 0.0 -> DiaryChartMetric.NURSING_MIN
+                analytics.avgFeedsPerDay > 0.0 -> DiaryChartMetric.FEEDS_COUNT
+                analytics.avgSleepMinutesPerDay > 0.0 -> DiaryChartMetric.SLEEP_HOURS
+                else -> DiaryChartMetric.DIAPERS
+            }
+            hasAutoPickedMetric = true
+        }
+    }
+
+    // Keep selectedDiaryDate inside the active chart window when switching 7d/14d/30d
+    val windowMinDate = analytics.dailySummariesAsc.firstOrNull()?.date ?: LocalDate.now()
+    val windowMaxDate = analytics.dailySummariesAsc.lastOrNull()?.date ?: LocalDate.now()
+    val effectiveSelectedDate = when {
+        selectedDiaryDate.isBefore(windowMinDate) -> windowMinDate
+        selectedDiaryDate.isAfter(windowMaxDate) -> windowMaxDate
+        else -> selectedDiaryDate
+    }
+    val selectedDaySummary = analytics.dailySummariesAsc.firstOrNull { it.date == effectiveSelectedDate }
+        ?: analytics.dailySummariesAsc.last()
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.prefs.feedingAlarmEnabled, state.prefs.feedingAlarmNextEpochMillis) {
@@ -334,7 +385,7 @@ fun FeedingScreen(
                         onClick = { showAllStagesDialog = true },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Icon(Icons.Outlined.MenuBook, contentDescription = null, tint = palette.sageDeep, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, tint = palette.sageDeep, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(tr("Alle Alter", "All Ages"), color = palette.sageDeep, maxLines = 1, softWrap = false)
                     }
@@ -604,21 +655,105 @@ fun FeedingScreen(
             }
         }
 
-        // Chronological Feeding Diary
+        // 1. Visual Diary & Multi-Day Analytics Header (7d / 14d / 30d)
         item {
-            SectionHeader(
-                title = tr("Ernährungs-Tagebuch", "Feeding Journal"),
-                subtitle = tr("${state.feedingEntries.size} Einträge gespeichert", "${state.feedingEntries.size} entries saved")
+            FeedingDiaryRangeHeader(
+                selectedRangeDays = selectedRangeDays,
+                totalEntriesCount = state.feedingEntries.size + state.careLogs.size,
+                onSelectRange = { selectedRangeDays = it }
             )
         }
 
-        if (state.feedingEntries.isEmpty()) {
+        // 2. Daily Averages & Trend Cockpit (detects higher/lower intake vs average!)
+        item {
+            PeriodAverageCockpitCard(analytics = analytics)
+        }
+
+        // 3. Interactive Multi-Day Bar Chart with Dashed Average Line (Tap any day!)
+        item {
+            InteractiveTrendBarChartCard(
+                analytics = analytics,
+                selectedMetric = selectedMetric,
+                selectedDate = effectiveSelectedDate,
+                onSelectMetric = { selectedMetric = it },
+                onSelectDate = { tapped ->
+                    selectedDiaryDate = tapped
+                    expandedDates = expandedDates + tapped
+                }
+            )
+        }
+
+        // 4. Full Selected-Day Evaluation + 24-Hour Visual Rhythm Timeline
+        item {
+            SelectedDay24hTimelineCard(
+                day = selectedDaySummary,
+                canGoOlder = effectiveSelectedDate.isAfter(windowMinDate),
+                canGoNewer = effectiveSelectedDate.isBefore(windowMaxDate),
+                onPrevDay = {
+                    val prev = effectiveSelectedDate.minusDays(1)
+                    if (!prev.isBefore(windowMinDate)) {
+                        selectedDiaryDate = prev
+                        expandedDates = expandedDates + prev
+                    }
+                },
+                onNextDay = {
+                    val next = effectiveSelectedDate.plusDays(1)
+                    if (!next.isAfter(windowMaxDate)) {
+                        selectedDiaryDate = next
+                        expandedDates = expandedDates + next
+                    }
+                }
+            )
+        }
+
+        // 5. Smart Patterns & Actionable Insights ("Wissenswertes & Muster")
+        item {
+            SmartDiaryInsightsCard(insights = analytics.insights)
+        }
+
+        // 6. Full Chronological Day-Grouped Diary (Unified Feeding, Sleep & Diapers)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionHeader(
+                    title = tr("Tages-Chronik (Alle Aktivitäten)", "Daily Chronology (All Logs)"),
+                    subtitle = if (analytics.allLoggedDaysDesc.isEmpty()) {
+                        tr("Starte oben mit Stillen, Fläschchen, Schlaf oder Windeln", "Start logging above to build your diary")
+                    } else {
+                        tr(
+                            "${analytics.allLoggedDaysDesc.size} erfasste Tage · Tippe auf einen Tag zum Aufklappen",
+                            "${analytics.allLoggedDaysDesc.size} logged days · Tap any day to expand"
+                        )
+                    }
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        DiaryLogFilter.ALL to tr("Alle", "All"),
+                        DiaryLogFilter.FEEDING to tr("Nahrung", "Feeding"),
+                        DiaryLogFilter.SLEEP to tr("Schlaf", "Sleep"),
+                        DiaryLogFilter.DIAPERS to tr("Windeln", "Diapers")
+                    ).forEach { (flt, label) ->
+                        FilterChip(
+                            selected = diaryFilter == flt,
+                            onClick = { diaryFilter = flt },
+                            label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (analytics.allLoggedDaysDesc.isEmpty()) {
             item {
                 LuxuryCard(containerColor = palette.linen) {
                     Text(
                         text = tr(
-                            "Noch keine Mahlzeiten geloggt — starte den Still-Timer oder tippe auf Fläschchen / Beikost.",
-                            "No meals logged yet — start the nursing timer or tap Bottle / Solid Food."
+                            "Noch keine Aktivitäten gespeichert — starte oben den Still-Timer, logge ein Fläschchen, Schläfchen oder einen Windelwechsel, und dein grafisches Tagebuch füllt sich automatisch.",
+                            "No activities logged yet — start the nursing timer or log a bottle, nap, or diaper above and your visual diary builds automatically."
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.inkSecondary
@@ -626,104 +761,22 @@ fun FeedingScreen(
                 }
             }
         } else {
-            items(state.feedingEntries.take(30), key = { "feed_${it.id}" }) { f ->
-                val (title, detail, accent, soft) = when (f.type) {
-                    "BREAST_LEFT" -> Quad4(tr("Stillen · Links", "Nursing · Left"), DateTimeUtils.formatDurationSeconds(f.durationSeconds.toLong()), palette.peachDeep, palette.peachSoft)
-                    "BREAST_RIGHT" -> Quad4(tr("Stillen · Rechts", "Nursing · Right"), DateTimeUtils.formatDurationSeconds(f.durationSeconds.toLong()), palette.peachDeep, palette.peachSoft)
-                    "BOTTLE_BREASTMILK" -> Quad4(tr("Fläschchen · Muttermilch", "Bottle · Breastmilk"), "${f.amountMl} ml", palette.sageDeep, palette.sageSoft)
-                    "WATER_TEA" -> Quad4(tr("Wasser / Babytee", "Water / Tea"), "${f.amountMl} ml", palette.sageDeep, palette.sageSoft)
-                    "SOLID_FOOD" -> Quad4(tr("Beikost / Brei", "Solid Food"), f.foodItems.ifBlank { tr("Mahlzeit", "Meal") }, palette.oatDeep, palette.oatSoft)
-                    else -> Quad4(tr("Fläschchen · Pre-Nahrung", "Bottle · Formula"), "${f.amountMl} ml", palette.sageDeep, palette.sageSoft)
-                }
-                LuxuryCard(contentPadding = PaddingValues(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconCircle(
-                            icon = if (f.type == "SOLID_FOOD") Icons.Outlined.Restaurant else Icons.Outlined.LocalDrink,
-                            tint = accent,
-                            background = soft,
-                            size = 38.dp
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(title, style = MaterialTheme.typography.titleSmall, color = palette.inkPrimary)
-                                PastelBadge(text = DateTimeUtils.formatTime(f.timestampMillis), accentColor = accent, softBg = soft)
-                            }
-                            Text(detail, style = MaterialTheme.typography.bodyMedium, color = palette.inkPrimary)
-                            Text(
-                                text = DateTimeUtils.formatDateTime(f.timestampMillis, lang),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.inkMuted
-                            )
-                            if (f.reaction != "NONE" && f.type == "SOLID_FOOD") {
-                                val rLabel = when (f.reaction) {
-                                    "LIKED" -> tr("Hat gut geschmeckt ♥", "Loved it ♥")
-                                    "DISLIKED" -> tr("Eher skeptisch", "Unsure / disliked")
-                                    "MILD_REACTION" -> tr("Leichte Reaktion beobachten", "Watch mild reaction")
-                                    "ALLERGY_ALERT" -> tr("Allergie-Hinweis!", "Allergy alert!")
-                                    else -> ""
-                                }
-                                if (rLabel.isNotBlank()) {
-                                    Text(
-                                        text = rLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (f.reaction.contains("ALLERGY") || f.reaction.contains("REACTION")) palette.coralAlert else palette.sageDeep
-                                    )
-                                }
-                            }
-                            if (f.notes.isNotBlank()) {
-                                Text(f.notes, style = MaterialTheme.typography.bodySmall, color = palette.inkSecondary)
-                            }
+            items(analytics.allLoggedDaysDesc.take(30), key = { "day_${it.date}" }) { day ->
+                val isExp = expandedDates.contains(day.date) || day.date == effectiveSelectedDate
+                DiaryDayGroupCard(
+                    day = day,
+                    filter = diaryFilter,
+                    isExpanded = isExp,
+                    onToggleExpand = {
+                        expandedDates = if (expandedDates.contains(day.date)) {
+                            expandedDates - day.date
+                        } else {
+                            expandedDates + day.date
                         }
-                        IconButton(onClick = { onDeleteFeeding(f) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = palette.inkMuted, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Recent Sleep & Diaper entries
-        if (state.careLogs.isNotEmpty()) {
-            item {
-                SectionHeader(title = tr("Letzte Schlaf- & Windel-Logs", "Recent Sleep & Diapers"))
-            }
-            items(state.careLogs.take(10), key = { "care_${it.id}" }) { cl ->
-                val isSleep = cl.kind == "SLEEP"
-                val title = when (cl.kind) {
-                    "SLEEP" -> {
-                        val durMin = if (cl.endTimeMillis != null) ((cl.endTimeMillis - cl.startTimeMillis) / 60_000L).coerceAtLeast(1) else 0L
-                        tr("Schläfchen · $durMin Min.", "Nap · $durMin min")
-                    }
-                    "DIAPER_WET" -> tr("Windel · Pipi", "Diaper · Wet")
-                    "DIAPER_DIRTY" -> tr("Windel · Stuhlgang", "Diaper · Dirty")
-                    else -> tr("Windel · Pipi & Stuhl", "Diaper · Wet & Dirty")
-                }
-                LuxuryCard(contentPadding = PaddingValues(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        IconCircle(
-                            icon = if (isSleep) Icons.Outlined.Bedtime else Icons.Outlined.BabyChangingStation,
-                            tint = if (isSleep) palette.lavenderDeep else palette.oatDeep,
-                            background = if (isSleep) palette.lavenderSoft else palette.oatSoft,
-                            size = 34.dp,
-                            iconSize = 18.dp
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(title, style = MaterialTheme.typography.titleSmall, color = palette.inkPrimary)
-                            Text(
-                                text = DateTimeUtils.formatDateTime(cl.startTimeMillis, lang),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.inkMuted
-                            )
-                        }
-                        IconButton(onClick = { onDeleteCareLog(cl) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = palette.inkMuted, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
+                    },
+                    onDeleteFeeding = onDeleteFeeding,
+                    onDeleteCareLog = onDeleteCareLog
+                )
             }
         }
     }

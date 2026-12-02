@@ -6,8 +6,11 @@ package io.github.officialmelock.lumanest.core
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
@@ -19,6 +22,7 @@ import io.github.officialmelock.lumanest.data.local.HealthLogEntity
 import io.github.officialmelock.lumanest.data.local.IllnessEpisodeEntity
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.math.min
 
 /**
  * Generates an ultra-clean offline Pediatrician Summary PDF with exact medication &
@@ -96,11 +100,19 @@ object PdfReportGenerator {
             }
         }
 
-        // Top banner
-        canvas.drawRect(0f, 0f, pageWidth.toFloat(), 96f, headerBgPaint)
+        // Top banner with optional circular child profile photo on the right!
+        val avatarBitmap: Bitmap? = if (child.photoPath.isNotBlank()) {
+            runCatching { ChildPhotoStore.loadAvatarBitmap(child.photoPath, maxSide = 360) }.getOrNull()
+        } else null
+        val bannerHeight = if (avatarBitmap != null) 104f else 96f
+
+        canvas.drawRect(0f, 0f, pageWidth.toFloat(), bannerHeight, headerBgPaint)
         canvas.drawRect(0f, 0f, pageWidth.toFloat(), 6f, sagePaint)
+
+        val headerTitle = lang.pick("Kinderarzt-Bericht · ${child.name}", "Pediatrician Report · ${child.name}")
+        val maxTitleChars = if (avatarBitmap != null) 34 else 44
         canvas.drawText(
-            lang.pick("Kinderarzt-Bericht · ${child.name}", "Pediatrician Report · ${child.name}"),
+            if (headerTitle.length > maxTitleChars) headerTitle.take(maxTitleChars - 1) + "…" else headerTitle,
             margin,
             44f,
             titlePaint
@@ -120,7 +132,36 @@ object PdfReportGenerator {
             82f,
             mutedPaint
         )
-        y = 120f
+
+        if (avatarBitmap != null) {
+            val radius = 34f
+            val cx = pageWidth - margin - radius
+            val cy = 55f
+            val whiteRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+            val borderRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#6F9580")
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+            }
+            val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+            // Center-crop square slice to preserve aspect ratio cleanly
+            val side = min(avatarBitmap.width, avatarBitmap.height)
+            val srcLeft = (avatarBitmap.width - side) / 2
+            val srcTop = (avatarBitmap.height - side) / 2
+            val srcRect = android.graphics.Rect(srcLeft, srcTop, srcLeft + side, srcTop + side)
+            val dstRect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+
+            canvas.drawCircle(cx, cy, radius + 2.5f, whiteRingPaint)
+            canvas.save()
+            val clipPath = Path().apply { addCircle(cx, cy, radius, Path.Direction.CW) }
+            canvas.clipPath(clipPath)
+            canvas.drawBitmap(avatarBitmap, srcRect, dstRect, bmpPaint)
+            canvas.restore()
+            canvas.drawCircle(cx, cy, radius + 2f, borderRingPaint)
+            avatarBitmap.recycle()
+        }
+        y = bannerHeight + 24f
 
         // 1. Child profile summary
         canvas.drawText(lang.pick("1. Stammdaten", "1. Child Profile"), margin, y, sectionPaint)
