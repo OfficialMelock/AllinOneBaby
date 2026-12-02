@@ -1,0 +1,266 @@
+[
+  {
+    "id": "audiobook_de_wolke_milo",
+    "language": "DE",
+    "asset_path": "audio/audiobooks/audiobook_de_wolke_milo.m4a",
+    "title_de": "Die große Reise der kleinen Wolke Milo",
+    "title_en": "The Grand Journey of Little Cloud Milo",
+    "subtitle_de": "Eine federleichte Traumreise über schlafende Wälder, Laternen und den Sternensee",
+    "subtitle_en": "A feather-light bedtime journey over sleeping woods, lanterns, and the star lake",
+    "narrator_de": "Deutsch · Weibliche KI-Stimme (Clara)",
+    "narrator_en": "German · Female AI Voice (Clara)",
+    "voice_gender": "FEMALE",
+    "age_de": "0 – 4 Jahre",
+    "age_en": "0 – 4 years",
+    "accent": "LAVENDER",
+    "duration_sec": 1875,
+    "chapters": [
+      {
+        "index": 0,
+        "title_de": "Der Abschied vom Sonnenhügel",
+        "title_en": "Farewell to Sunny Hill",
+        "start_sec": 18,
+        "summary_de": "Milo sammelt die letzten warmen Sonnenstrahlen des Tages.",
+        "summary_en": "Milo gathers the final warm sunbeams of the day."
+      },
+      {
+        "index": 1,
+        "title_de": "Über dem flüsternden Mooswald",
+        "title_en": "Above the Whispering Moss Woods",
+        "start_sec": 355,
+        "summary_de": "Unter Milo schlafen die alten Bäume und die Tiere des Waldes ein.",
+        "summary_en": "Beneath Milo, the ancient trees and forest animals drift off to sleep."
+      },
+      {
+        "index": 2,
+        "title_de": "Das Dorf der leisen Laternen",
+        "title_en": "The Village of Quiet Lanterns",
+        "start_sec": 652,
+        "summary_de": "Über den schlafenden Dächern leuchten warme Lichter den Weg in die Nacht.",
+        "summary_en": "Warm lights glow above sleeping roofs, guiding the way into the night."
+      },
+      {
+        "index": 3,
+        "title_de": "Der silberne Traumsee",
+        "title_en": "The Silver Dream Lake",
+        "start_sec": 969,
+        "summary_de": "Über dem spiegelglatten Wasser begegnet Milo dem ruhigen Abendmond.",
+        "summary_en": "Above the mirror-smooth water, Milo meets the calm evening moon."
+      },
+      {
+        "index": 4,
+        "title_de": "Die Sternenwiese am Berg",
+        "title_en": "The Star Meadow on the Hill",
+        "start_sec": 1280,
+        "summary_de": "Zwischen leuchtenden Blumen und funkelnden Sternen kommt die Nacht zur Ruhe.",
+        "summary_en": "Among glowing flowers and twinkling stars, the night settles into deep peace."
+      },
+      {
+        "index": 5,
+        "title_de": "An deinem warmen Fenster",
+        "title_en": "At Your Warm Window",
+        "start_sec": 1593,
+        "summary_de": "Milo wacht still vor deinem Zimmer und hüllt die Nacht in ruhige Träume.",
+        "summary_en": "Milo keeps quiet watch outside your room and wraps the night in peaceful dreams."
+      }
+    ]
+  },
+  {
+    "id": "audiobook_de_igel_oskar",
+    "language": "DE",
+    "asset_path": "audio/audiobooks/audiobook_de_igel_oskar.m4a",
+    "title_de": "Igel Oskar und der flüsternde Sternenwald",
+    "title_en": "Oskar the Hedgehog and the Whispering Star Woods",
+    "subtitle_de": "Ein warmes Herbstmärchen voller raschelnder Blätter, Moos und Geborgenheit",
+    "subtitle_en": "A cozy autumn tale of rustling leaves, soft moss, and gentle warmth",
+    "narrator_de": "Deutsch · Männliche KI-Stimme (Jonas)",
+    "narrator_en": "German · Male AI Voice (Jonas)",
+    "voice_gender": "MALE",
+    "age_de": "1 – 5 Jahre",
+    "age_en": "1 – 5 years",
+    "accent": "SAGE",
+    "duration_sec": 1838,
+    "chapters": [
+      {
+        "index": 0,
+        "title_de": "Der goldene Herbstabend",
+        "title_en": "The Golden Autumn Evening",
+        "start_sec": 19,
+        "summary_de": "Oskar spürt die ruhige Abendluft unter der alten Eiche.",
+        "summary_en": "Oskar feels the calm evening breeze beneath the old oak."
+      },
+      {
+        "index": 1,
+        "title_de": "Das Geheimnis der alten Eiche",
+        "title_en": "The Secret of the Old Oak",
+        "start_sec": 345,
+        "summary_de": "Oskar entdeckt das flüsternde Laub und die Schätze der Bäume.",
+        "summary_en": "Oskar discovers the whispering leaves and the treasures of the trees."
+      },
+      {
+        "index": 2,
+        "title_de": "Besuch bei Eule Frieda",
+        "title_en": "Visiting Frieda the Owl",
+        "start_sec": 673,
+        "summary_de": "Frieda erzählt von der Ruhe unter dem Sternenhimmel.",
+        "summary_en": "Frieda speaks of the peace beneath the starry sky."
+      },
+      {
+        "index": 3,
+        "title_de": "Der Pfad der schlafenden Farne",
+        "title_en": "The Path of Sleeping Ferns",
+        "start_sec": 967,
+        "summary_de": "Oskar wandert durch duftende Farne und weiches Moos nach Hause.",
+        "summary_en": "Oskar wanders homeward through fragrant ferns and soft moss."
+      },
+      {
+        "index": 4,
+        "title_de": "Der warme Abendregen",
+        "title_en": "The Gentle Evening Rain",
+        "start_sec": 1274,
+        "summary_de": "Sanfte Tropfen fallen auf die Blätter, während Oskar im Trockenen lauscht.",
+        "summary_en": "Gentle raindrops fall on the leaves while Oskar listens from dry shelter."
+      },
+      {
+        "index": 5,
+        "title_de": "Das weichste Laubbett der Welt",
+        "title_en": "The Softest Leaf Bed in the World",
+        "start_sec": 1561,
+        "summary_de": "Oskar kuschelt sich tief ins trockene Laub und schläft friedlich ein.",
+        "summary_en": "Oskar snuggles deep into dry leaves and falls peacefully asleep."
+      }
+    ]
+  },
+  {
+    "id": "audiobook_en_moon_boat",
+    "language": "EN",
+    "asset_path": "audio/audiobooks/audiobook_en_moon_boat.m4a",
+    "title_de": "The Silver Moon Boat (English)",
+    "title_en": "The Silver Moon Boat & Dream Islands",
+    "subtitle_de": "Beruhigende 30-Minuten-Traumreise auf Englisch",
+    "subtitle_en": "Gentle twilight ripples carry you across six peaceful dream islands",
+    "narrator_de": "Englisch · Weibliche KI-Stimme (Clara)",
+    "narrator_en": "English · Female AI Voice (Clara)",
+    "voice_gender": "FEMALE",
+    "age_de": "0 – 4 Jahre",
+    "age_en": "0 – 4 years",
+    "accent": "PEACH",
+    "duration_sec": 1853,
+    "chapters": [
+      {
+        "index": 0,
+        "title_de": "At the Quiet Silk Pier",
+        "title_en": "At the Quiet Silk Pier",
+        "start_sec": 20,
+        "summary_de": "Das silberne Mondboot legt sachte ab.",
+        "summary_en": "The silver moon boat unties gently at twilight."
+      },
+      {
+        "index": 1,
+        "title_de": "The Island of Fluffy Lambs",
+        "title_en": "The Island of Fluffy Lambs",
+        "start_sec": 347,
+        "summary_de": "Eine sanfte Insel voller schläfriger, weicher Schäfchen.",
+        "summary_en": "The boat glides past a soft meadow where tiny lambs fall asleep."
+      },
+      {
+        "index": 2,
+        "title_de": "The Cove of Soft Music Boxes",
+        "title_en": "The Cove of Soft Music Boxes",
+        "start_sec": 661,
+        "summary_de": "Zarte Klänge wiegen das Boot in einer stillen Bucht.",
+        "summary_en": "Delicate lullaby chimes drift from shells and little music boxes along a quiet cove."
+      },
+      {
+        "index": 3,
+        "title_de": "The Firefly Lagoon",
+        "title_en": "The Firefly Lagoon",
+        "start_sec": 959,
+        "summary_de": "Sanfte Glühwürmchen malen ruhige Lichtpunkte über stilles Wasser.",
+        "summary_en": "Warm golden fireflies dance slowly above calm water like drifting lanterns."
+      },
+      {
+        "index": 4,
+        "title_de": "The Shore of Warm Blankets",
+        "title_en": "The Shore of Warm Blankets",
+        "start_sec": 1277,
+        "summary_de": "Weiche Decken und Kissen ruhen unter den Sternen.",
+        "summary_en": "The boat glides past hills draped in quilts, warm towels, and soft pillows."
+      },
+      {
+        "index": 5,
+        "title_de": "The Harbor of Sweet Dreams",
+        "title_en": "The Harbor of Sweet Dreams",
+        "start_sec": 1565,
+        "summary_de": "Das Mondboot kehrt heim in den stillen Hafen der Träume.",
+        "summary_en": "The silver boat rests peacefully in the quiet Harbor of Sweet Dreams."
+      }
+    ]
+  },
+  {
+    "id": "audiobook_en_bear_bruno",
+    "language": "EN",
+    "asset_path": "audio/audiobooks/audiobook_en_bear_bruno.m4a",
+    "title_de": "Little Bear Bruno's Sleepy Train (English)",
+    "title_en": "Little Bear Bruno & the Sleepy Train",
+    "subtitle_de": "Gemütliche 30-Minuten-Abendfahrt auf Englisch",
+    "subtitle_en": "A cozy rhythmic twilight train ride through quiet Starlight Valley",
+    "narrator_de": "Englisch · Männliche KI-Stimme (Liam)",
+    "narrator_en": "English · Male AI Voice (Liam)",
+    "voice_gender": "MALE",
+    "age_de": "1 – 5 Jahre",
+    "age_en": "1 – 5 years",
+    "accent": "OAT",
+    "duration_sec": 1846,
+    "chapters": [
+      {
+        "index": 0,
+        "title_de": "The Tiny Station in Mist Valley",
+        "title_en": "The Tiny Station in Mist Valley",
+        "start_sec": 19,
+        "summary_de": "Die kleine Abendbahn wartet im Nebeltal.",
+        "summary_en": "The cream evening train puffs softly at the twilight platform."
+      },
+      {
+        "index": 1,
+        "title_de": "All Aboard, Sleepy Forest Friends",
+        "title_en": "All Aboard, Sleepy Forest Friends",
+        "start_sec": 349,
+        "summary_de": "Müde Waldfreunde steigen leise in den warmen Zug ein.",
+        "summary_en": "Sleepy forest friends climb quietly aboard with blankets and pillows."
+      },
+      {
+        "index": 2,
+        "title_de": "Through the Starlight Crystal Tunnel",
+        "title_en": "Through the Starlight Crystal Tunnel",
+        "start_sec": 656,
+        "summary_de": "Der Zug gleitet lautlos durch den glitzernden Sternentunnel.",
+        "summary_en": "The train glides quietly beneath glowing amethyst and moonstone arches."
+      },
+      {
+        "index": 3,
+        "title_de": "Across the Calm Moonlit River Bridge",
+        "title_en": "Across the Calm Moonlit River Bridge",
+        "start_sec": 964,
+        "summary_de": "Über die steinerne Brücke spiegelt sich der ruhige Fluss im Mondlicht.",
+        "summary_en": "Over stone arches, the glassy river mirrors the drifting evening sky."
+      },
+      {
+        "index": 4,
+        "title_de": "Stopping by Warm Honey Woods",
+        "title_en": "Stopping by Warm Honey Woods",
+        "start_sec": 1271,
+        "summary_de": "Im warmen Honigwald duftet es nach Sommerklee und Kiefernharz.",
+        "summary_en": "In Warm Honey Woods, the air smells of pine resin and summer clover."
+      },
+      {
+        "index": 5,
+        "title_de": "Arriving at the Cozy Roundhouse",
+        "title_en": "Arriving at the Cozy Roundhouse",
+        "start_sec": 1556,
+        "summary_de": "Im gemütlichen Lokschuppen kehrt vollkommene Ruhe für die Nacht ein.",
+        "summary_en": "Inside the warm wooden roundhouse, every engine and traveler sleeps."
+      }
+    ]
+  }
+]
